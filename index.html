@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>❤️ 珩珩宝宝</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #fff;
+    overflow: hidden;
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Serif SC", serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  canvas { display: block; position: fixed; top: 0; left: 0; z-index: 1; }
+
+  /* ===== Opening ceremony ===== */
+  .ceremony {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 100;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 1.2s ease, transform 1.2s ease;
+    cursor: pointer;
+  }
+  .ceremony.fade-out {
+    opacity: 0;
+    transform: scale(1.05);
+    pointer-events: none;
+  }
+  .ceremony-heart {
+    width: 60px; height: 60px;
+    position: relative;
+    animation: ceremonPulse 1.5s ease-in-out infinite;
+  }
+  .ceremony-heart::before,
+  .ceremony-heart::after {
+    content: '';
+    position: absolute;
+    width: 60px; height: 60px;
+    background: linear-gradient(135deg, #f8c8d4, #fde2e8);
+    border-radius: 50% 50% 0 0;
+    box-shadow: 0 0 20px rgba(248, 200, 212, 0.5);
+  }
+  .ceremony-heart::before { left: -15px; transform: rotate(-45deg); transform-origin: bottom right; }
+  .ceremony-heart::after { left: 15px; transform: rotate(45deg); transform-origin: bottom left; }
+  @keyframes ceremonPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+  .ceremony-text {
+    margin-top: 40px;
+    font-size: 14px;
+    color: #ccc;
+    letter-spacing: 3px;
+    animation: blink 2s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+  /* ===== Question screen ===== */
+  .question-screen {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 90;
+    background: #fff;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 30px;
+  }
+  .question-screen.show { display: flex; }
+  .question-screen.fade-out {
+    animation: fadeOutScreen 1s ease forwards;
+  }
+  @keyframes fadeOutScreen {
+    to { opacity: 0; transform: scale(1.05); pointer-events: none; }
+  }
+  .question-text {
+    font-size: clamp(20px, 4.5vw, 32px);
+    color: #555;
+    letter-spacing: 3px;
+    font-weight: 300;
+    text-align: center;
+    padding: 0 20px;
+  }
+  .buttons {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .btn {
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 16px;
+    letter-spacing: 2px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    outline: none;
+    white-space: nowrap;
+  }
+  .btn-yes {
+    background: linear-gradient(135deg, #fce4ec, #f8bbd0);
+    color: #c2185b;
+    padding: 14px 36px;
+    box-shadow: 0 4px 15px rgba(244, 143, 177, 0.3);
+  }
+  .btn-yes:hover { box-shadow: 0 6px 25px rgba(244, 143, 177, 0.5); }
+  .btn-no {
+    background: #f5f5f5;
+    color: #999;
+    padding: 14px 36px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+  .btn-no:hover { background: #eee; }
+
+  /* ===== Heart page content ===== */
+  .content {
+    position: fixed;
+    z-index: 10;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 2s ease 0.5s;
+  }
+  .content.show { opacity: 1; }
+  .title {
+    position: absolute;
+    bottom: 20%; width: 100%;
+    text-align: center;
+    font-size: clamp(26px, 5vw, 44px);
+    color: #555;
+    letter-spacing: 6px;
+    font-weight: 300;
+    opacity: 0;
+  }
+  .title.animate { animation: revealText 1.5s ease 0.5s forwards; }
+  .subtitle {
+    position: absolute;
+    bottom: 12%; width: 100%;
+    text-align: center;
+    font-size: clamp(13px, 2.5vw, 20px);
+    color: #aaa;
+    letter-spacing: 8px;
+    font-weight: 300;
+    opacity: 0;
+  }
+  .subtitle.animate { animation: revealText 1.5s ease 1.5s forwards; }
+  .divider {
+    position: absolute;
+    bottom: 18%; left: 50%;
+    transform: translateX(-50%);
+    width: 40px; height: 1px;
+    background: #ddd;
+    opacity: 0;
+  }
+  .divider.animate { animation: revealText 1s ease 1s forwards; }
+  @keyframes revealText { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+  /* Click effects */
+  .ripple {
+    position: fixed;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 50;
+    animation: rippleOut 0.8s ease forwards;
+  }
+  @keyframes rippleOut {
+    from { width:0;height:0;opacity:0.4;border:2px solid #f0c0c8 }
+    to { width:120px;height:120px;opacity:0;border:1px solid #f8d8e0;margin-left:-60px;margin-top:-60px }
+  }
+  .click-heart {
+    position: fixed;
+    pointer-events: none;
+    z-index: 50;
+    animation: floatUp 1.5s ease forwards;
+  }
+  @keyframes floatUp {
+    0%{opacity:1;transform:translateY(0) scale(0.5) rotate(0deg)}
+    50%{opacity:0.8;transform:translateY(-40px) scale(1) rotate(15deg)}
+    100%{opacity:0;transform:translateY(-100px) scale(0.6) rotate(-10deg)}
+  }
+</style>
+</head>
+<body>
+
+<!-- Opening ceremony -->
+<div class="ceremony" id="ceremony">
+  <div class="ceremony-heart"></div>
+  <div class="ceremony-text">轻触 开启</div>
+</div>
+
+<!-- Question screen -->
+<div class="question-screen" id="questionScreen">
+  <div class="question-text">你愿意陪我很久很久吗？</div>
+  <div class="buttons">
+    <button class="btn btn-yes" id="btnYes">愿意</button>
+    <button class="btn btn-no" id="btnNo">不愿意</button>
+  </div>
+</div>
+
+<!-- Main heart content -->
+<div class="content" id="content">
+  <div class="title" id="title">珩珩宝宝</div>
+  <div class="divider" id="divider"></div>
+  <div class="subtitle" id="subtitle">愿得一人心&emsp;白首不分离</div>
+</div>
+
+<canvas id="heart"></canvas>
+
+<script>
+// ============ Ceremony → Question ============
+const ceremony = document.getElementById('ceremony');
+const questionScreen = document.getElementById('questionScreen');
+const content = document.getElementById('content');
+const btnYes = document.getElementById('btnYes');
+const btnNo = document.getElementById('btnNo');
+let started = false;
+let questionDone = false;
+
+ceremony.addEventListener('click', openQuestion);
+ceremony.addEventListener('touchend', (e) => { e.preventDefault(); openQuestion(); });
+
+function openQuestion() {
+  if (started) return;
+  started = true;
+  ceremony.classList.add('fade-out');
+  setTimeout(() => {
+    ceremony.style.display = 'none';
+    questionScreen.classList.add('show');
+  }, 600);
+}
+
+// ============ Question Logic ============
+let yesScale = 1;
+let noClicks = 0;
+
+btnNo.addEventListener('click', growYes);
+btnNo.addEventListener('touchend', (e) => { e.preventDefault(); growYes(); });
+
+function growYes() {
+  noClicks++;
+  yesScale += 0.35 + noClicks * 0.15;
+  btnYes.style.transform = `scale(${yesScale})`;
+  btnYes.style.zIndex = '10';
+
+  // Shrink and fade no button
+  const noOpacity = Math.max(0, 1 - noClicks * 0.15);
+  const noScale = Math.max(0.3, 1 - noClicks * 0.08);
+  btnNo.style.opacity = noOpacity;
+  btnNo.style.transform = `scale(${noScale})`;
+
+  if (noClicks >= 6) {
+    btnNo.style.visibility = 'hidden';
+  }
+}
+
+btnYes.addEventListener('click', chooseYes);
+btnYes.addEventListener('touchend', (e) => { e.preventDefault(); chooseYes(); });
+
+function chooseYes() {
+  if (questionDone) return;
+  questionDone = true;
+  questionScreen.classList.add('fade-out');
+  setTimeout(() => {
+    questionScreen.style.display = 'none';
+    showHeart();
+  }, 1000);
+}
+
+// ============ Show Heart Page ============
+function showHeart() {
+  content.classList.add('show');
+  document.getElementById('title').classList.add('animate');
+  document.getElementById('divider').classList.add('animate');
+  document.getElementById('subtitle').classList.add('animate');
+  initCanvas();
+}
+
+// ============ Click Interaction (heart page) ============
+document.addEventListener('click', (e) => {
+  if (!questionDone) return;
+  createClickHeart(e.clientX, e.clientY);
+  createRipple(e.clientX, e.clientY);
+});
+document.addEventListener('touchstart', (e) => {
+  if (!questionDone) return;
+  const t = e.touches[0];
+  createClickHeart(t.clientX, t.clientY);
+  createRipple(t.clientX, t.clientY);
+});
+
+function createClickHeart(x, y) {
+  const hearts = ['♡','❤','♥','❦','✿','❀'];
+  const el = document.createElement('div');
+  el.className = 'click-heart';
+  el.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+  el.style.left = (x - 10 + (Math.random()-0.5)*20) + 'px';
+  el.style.top = (y - 10) + 'px';
+  el.style.color = `hsl(${340+Math.random()*30},${60+Math.random()*30}%,${70+Math.random()*20}%)`;
+  el.style.fontSize = (16 + Math.random()*14) + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1600);
+}
+
+function createRipple(x, y) {
+  const el = document.createElement('div');
+  el.className = 'ripple';
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+// ============ Canvas Heart ============
+const canvas = document.getElementById('heart');
+const ctx = canvas.getContext('2d');
+let width, height;
+
+function resize() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; }
+resize();
+window.addEventListener('resize', resize);
+
+function heartX(t) { return 16 * Math.pow(Math.sin(t), 3); }
+function heartY(t) { return -(13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t)); }
+
+class Particle {
+  constructor(x, y, size) {
+    this.ox = x; this.oy = y; this.x = x; this.y = y;
+    this.size = size || Math.random()*1.8+0.5;
+    this.alpha = Math.random()*0.3+0.15;
+    this.speed = Math.random()*0.01+0.005;
+    this.angle = Math.random()*Math.PI*2;
+    this.drift = Math.random()*1.2;
+    this.pulse = Math.random()*Math.PI*2;
+    this.twinkle = Math.random()*0.025+0.015;
+    const hue = 340+Math.random()*30;
+    const sat = 30+Math.random()*40;
+    const light = 75+Math.random()*15;
+    this.color = `hsl(${hue},${sat}%,${light}%)`;
+  }
+  update(beat) {
+    this.pulse += this.twinkle;
+    this.angle += this.speed;
+    const scale = 1 + beat*0.08;
+    const cx = width/2, cy = height*0.42;
+    this.x = cx + (this.ox-cx)*scale + Math.sin(this.angle)*this.drift;
+    this.y = cy + (this.oy-cy)*scale + Math.cos(this.angle)*this.drift;
+    this.alpha = 0.15 + Math.sin(this.pulse)*0.15 + beat*0.1;
+  }
+  draw() {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+    ctx.fillStyle = this.color;
+    ctx.globalAlpha = this.alpha;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+class FloatDot {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random()*width; this.y = Math.random()*height;
+    this.size = Math.random()*1.5+0.5;
+    this.alpha = 0;
+    this.maxAlpha = Math.random()*0.2+0.05;
+    this.phase = Math.random()*Math.PI*2;
+    this.speed = Math.random()*0.008+0.004;
+    this.drift = Math.random()*0.3;
+    this.angle = Math.random()*Math.PI*2;
+  }
+  update() {
+    this.phase += this.speed;
+    this.angle += 0.005;
+    this.x += Math.sin(this.angle)*this.drift;
+    this.y += Math.cos(this.angle)*this.drift*0.5 - 0.1;
+    this.alpha = this.maxAlpha*(0.5+Math.sin(this.phase)*0.5);
+    if (this.y < -10 || this.x < -10 || this.x > width+10) this.reset();
+  }
+  draw() {
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(230,180,190,${this.alpha})`;
+    ctx.fill();
+  }
+}
+
+let particles = [], dots = [];
+let beatPhase = 0, animating = false;
+
+function initCanvas() {
+  particles = []; dots = [];
+  const scale = Math.min(width,height)/55;
+  const cx = width/2, cy = height*0.42;
+
+  for (let i = 0; i < 2000; i++) {
+    const t = Math.random()*Math.PI*2;
+    const r = Math.pow(Math.random(), 0.55);
+    particles.push(new Particle(heartX(t)*r*scale+cx, heartY(t)*r*scale+cy));
+  }
+  for (let i = 0; i < 400; i++) {
+    const t = (i/400)*Math.PI*2;
+    const p = new Particle(heartX(t)*scale+cx, heartY(t)*scale+cy, Math.random()*1.2+1);
+    p.alpha = 0.3;
+    p.color = `hsl(${345+Math.random()*15},50%,80%)`;
+    particles.push(p);
+  }
+  for (let i = 0; i < 50; i++) dots.push(new FloatDot());
+
+  if (!animating) { animating = true; animate(); }
+}
+
+function animate() {
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  ctx.fillRect(0, 0, width, height);
+  beatPhase += 0.045;
+  const beat = Math.pow(Math.abs(Math.sin(beatPhase)), 2);
+
+  const grd = ctx.createRadialGradient(width/2, height*0.42, 0, width/2, height*0.42, Math.min(width,height)*0.35);
+  grd.addColorStop(0, `rgba(255,220,230,${0.03+beat*0.02})`);
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 0, width, height);
+
+  dots.forEach(d => { d.update(); d.draw(); });
+  particles.forEach(p => { p.update(beat); p.draw(); });
+  requestAnimationFrame(animate);
+}
+</script>
+</body>
+</html>
